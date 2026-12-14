@@ -1,33 +1,117 @@
 # Fantastic Pi Mobile ✦
 
+**Use Pi from an Android chat, then review the actual diff on your phone.** Type or dictate a request. Each chat works on its own Git branch so you can switch tasks without mixing edits.
+
+[Get the app](#1-build--get-the-android-app) · [Start the bridge](#2-run-the-bridge-in-termux) · [Pair](#3-pair-and-talk) · [Review changes](#review-and-integrate-code) · [Safety](#durability-and-safety)
+
+Android 8+ · Kotlin · Termux on the same phone · Development build
+
 <details>
 <summary>Meet the Workshop mascot 🐾</summary>
 
 ![Illustrated brindle Workshop dog, fantastic-pi-mobile mascot](docs/workshop-mascot.gif)
 
+[View the still illustration](docs/workshop-mascot.webp).
+
 [More project mascots at Rui’s Workshop](https://rui-dog-portfolio.joseruiacosta.chatgpt.site).
 
 </details>
 
-A voice-first personal assistant for Android, written in **Kotlin**, with local **SQLite** history and a **Pi Durable** bridge.
+## Should I use it?
 
-Repository: [RuiCostafrg/fantastic-pi-mobile](https://github.com/RuiCostafrg/fantastic-pi-mobile). For local checkout compatibility and the remaining physical-folder migration, see [rename and next steps](docs/repository-rename.md).
+- **Use Fantastic Pi Mobile** for separate conversations, editable voice drafts, file-by-file review and saved test output. Your existing Pi CLI does the work.
+- **Stay in [Termux](https://github.com/termux/termux-app)** for custom terminal widgets or full control over your [Git worktrees](https://git-scm.com/docs/git-worktree). The app cannot render every extension or resolve merge conflicts.
+- **Add [Pi-Droid](https://github.com/RuiCostafrg/pi-droid)** only if you also want authorized Android device actions. Neither ADB nor a device-control extension is needed to chat about code.
 
-> Early MVP. The app and bridge are separate processes. Model inference is provided by your configured Pi provider, not an offline model. Review a dictated request before tapping **Send**.
+> **Local bridge, not an offline model.** Pi uses your configured provider. Speech may use a cloud service. History is unencrypted on disk. A worktree separates files, not permissions. Start with a trusted, disposable project.
+
+## Before you start
+
+| Where | What you need |
+| --- | --- |
+| Android phone | The APK, Termux and a clone of this repo inside Termux. Speech input is optional. |
+| In Termux | Node 22.19+ with `node:sqlite` (24 recommended), npm, Git with worktrees, an authenticated Pi CLI and a trusted repository with at least one commit. |
+| Only if building the APK | JDK 17, Android SDK 35 and the source on your build machine. |
+
+## 1. Build / get the Android app
+
+**Get a debug APK:** open [Build and test](https://github.com/RuiCostafrg/fantastic-pi-mobile/actions/workflows/ci.yml), choose a successful run from a revision you trust and download `fantastic-pi-mobile-debug` if available. Extract the archive and install `app-debug.apk` on the test phone. This is not a signed Play Store release.
+
+**Or build it:** open the checkout in Android Studio and build `app`, or run this from its root on Linux or macOS:
+
+```sh
+./gradlew assembleDebug lintDebug testDebugUnitTest
+```
+
+The APK is at `app/build/outputs/apk/debug/app-debug.apk`. The [CI workflow](.github/workflows/ci.yml) also runs the Node bridge tests. The app targets Android 15 and supports API 26+. Building inside Termux requires separate tools, including an ARM-native AAPT2. See [the build notes](PROGRESS.md).
+
+## 2. Run the bridge in Termux
+
+On the phone, clone this project once if you don't already have it:
+
+```sh
+git clone https://github.com/RuiCostafrg/fantastic-pi-mobile.git
+```
+
+First confirm Pi works in the **project you want to edit**, not the bridge directory. Replace the example paths with your own.
+
+```sh
+cd /path/to/your/trusted/project
+pi
+```
+
+Confirm the provider and coding tools work, then exit Pi. Non-Git directories are rejected. Configure the bridge from the **Fantastic Pi Mobile checkout**:
+
+```sh
+cd /path/to/fantastic-pi-mobile/bridge
+npm ci --ignore-scripts
+test -f .env || cp .env.example .env
+```
+
+For first-time pairing only, generate a random secret in a private terminal:
+
+```sh
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Edit `.env`. Keep an existing token if you're already paired. Replace the placeholders below and never share the token in chat, logs or screenshots.
+
+```dotenv
+PI_WORKSPACE=/absolute/path/to/your/trusted/project
+PI_BIN=pi
+FANTASTIC_PI_MOBILE_TOKEN=replace_with_generated_secret
+```
+
+Use an absolute executable path if `pi` isn't on the bridge's `PATH`. For a local-only repository, set `PI_DEFAULT_BRANCH=main` (or the actual local default). Otherwise the default setup needs access to the remote. See [worktree behavior](#isolated-coding-worktrees).
+
+Start **one** bridge and leave Termux running:
+
+```sh
+node --env-file=.env src/server.js
+```
+
+The bridge listens only on `127.0.0.1:8787`. The APK does not start Termux, install Pi, configure ADB or grant permissions. Android battery management may stop the process. A wake lock can help but cannot guarantee survival.
+
+## 3. Pair and talk
+
+1. Open **☰ → Settings**, or **⋮ → Settings** inside a chat. Keep `http://127.0.0.1:8787`.
+2. Enter the **same token** as in `.env`, save and tap **Test**. If it fails, check that the bridge is running on this phone and both tokens match.
+3. Start a **New chat** and choose or register a trusted Git project. Existing chats keep their project. Use a new chat to switch.
+4. Type **“Summarize this README without editing files or controlling the phone.”** Or tap **Talk**, dictate and edit. Review the draft, then tap **Send**.
+5. Check the reply against your project. A read-only answer should leave no changed files. Inspect any approval before accepting. **Stop** cancels the request, not the effects of completed actions.
+
+Once that works, try **“Fix one typo in the README. Don't commit.”** Open **Changes** to inspect the diff. [Review and integration](#review-and-integrate-code) explains how to test, commit or merge locally.
+
+**If the connection drops:** check the original chat before resending. **Status unknown** means the bridge hasn't confirmed the state. If a job is **interrupted**, inspect your changes first. [How recovery works](#durability-and-safety).
 
 ## How it works
 
 ```text
-Android speech service → editable draft → Kotlin app
-                                            │ bearer-authenticated HTTP on localhost
-                                            ▼
-                               Node bridge inside Termux
-                                            │
-                             Pi Durable + SQLite task journal
-                                            │
-                                  Pi coding-agent RPC
-                                            │
-                          coding tools · extensions · pi-droid
+Android app · typed or edited speech draft
+    ↓ bearer token on localhost
+Termux · Node bridge + Pi Durable journal
+    ↓ Pi coding-agent RPC
+One Pi session and Git worktree per chat
 ```
 
 The app uses Android's built-in SQLite API (no hosted database). Pi Durable commits request IDs, task intent, status, extension dialogs, and results to a second SQLite database in Termux. Pi keeps a separate persistent conversation session for each chat. There is no second “router model” and no second set of model credentials: actual work goes through your existing Pi CLI.
@@ -49,105 +133,9 @@ The app uses Android's built-in SQLite API (no hosted database). Pi Durable comm
 - Stable client request IDs: reconnecting after a lost HTTP response does not create a second job.
 - Durable restart handling: **an externally dispatched action is never automatically replayed**.
 - Keystore-encrypted pairing token; loopback-only HTTP server; authenticated endpoints.
-- Gradle wrapper and a GitHub Actions template for APK builds, Android lint, and bridge integration tests.
+- Gradle wrapper and a GitHub Actions workflow for APK builds, Android lint, and bridge integration tests.
 
-## Multi-project deployment verified (2026-10-20)
-
-Normal app **0.7.0** and protocol-5 bridge are deployed locally. New chats explicitly
-choose/register a trusted Git project; established chats keep their locked binding.
-Two disposable projects passed real coding, native one-file diff review, recorded
-Changes tests and client reopen checks. Legacy history/pairing and existing worktrees
-were preserved. See [step-09 deployment evidence](docs/project-deployment.md) for
-migration checks, the narrow legacy compatibility fix, test results and limits.
-All roadmap steps 01–09 are complete; source is still local/uncommitted/unpushed.
-
-## Package migration verified (2026-10-19)
-
-The installed application ID is now **`dev.fantasticpimobile`**, not the former
-package. Existing chats were migrated with their IDs and organization preserved;
-pairing was re-encrypted under the new Android Keystore key. A real pi-droid
-foreground Send/response/relaunch check passed. See [migration evidence and
-rollback notes](docs/repository-rename.md) before migrating another installation.
-The old app is retained but disabled, not uninstalled; an uncertain old request was
-preserved as interrupted rather than replayed. This is not a background-survival guarantee.
-
-## 1. Build / get the Android app
-
-Open this repository in Android Studio, use **JDK 17**, and build `app`.
-
-Or use a Linux/macOS build machine with Android SDK 35:
-
-```sh
-./gradlew assembleDebug lintDebug
-# app/build/outputs/apk/debug/app-debug.apk
-```
-
-The Actions template is at `ci/build-and-test.yml`. **It is not active yet:** the GitHub token used to create this repo lacked the `workflow` scope. Once authorized, move it to `.github/workflows/ci.yml` and push. It builds a debug-signed APK on each push. Download **fantastic-pi-mobile-debug** from the successful **Build and test** run. Debug builds are for personal development, not Play Store release.
-
-To authorize and enable it from your own terminal:
-
-```sh
-gh auth refresh -h github.com -s workflow
-mkdir -p .github/workflows
-git mv ci/build-and-test.yml .github/workflows/ci.yml
-git commit -m "Enable Android and bridge CI"
-git push
-```
-
-**Verification so far (2026-10-16):** all 38 bridge/diagnostics/session/worktree/review tests pass; 24 Android instrumentation checks passed in the separate fixture APK (including a real activity/HTTP approval-freshness test). Installed app at that checkpoint: **0.6.1** (now **0.7.0**, verified above). Foreground-status behavior and incomplete lifecycle-matrix evidence are documented in [docs/reliability-baseline.md](docs/reliability-baseline.md). `assembleDebug assembleDebugAndroidTest lintDebug` passes locally in Termux. On-device tests cover preserved legacy history/pairing, drawer create/switch/rename/pin/search, independent drafts, simultaneous real Pi requests, scoped cancellation, and per-chat context recall. A full on-phone Changes workflow also passed against a disposable repository: selected commits preserved unrelated staging, real test failures/successes/stale results/cancellation were shown, and an explicitly confirmed local merge updated only the disposable default branch. The 0.6.0 phone check also verified contextual Changes visibility before/after coding, commits and local integration, full-screen readable diffs, long filenames and a 200% font-size review. Narrow 320dp layouts and large-font text geometry are covered by instrumentation. Earlier tests also exercised pi-droid's read-only `android_screen_state` and the unpaired-state regression. Voice input, extension dialogs on-device, and background-process survival remain unverified. See [PROGRESS.md](PROGRESS.md) for the local build workaround and test results.
-
-The app targets Android 15 and supports Android 8+ (API 26). The bridge is intended to run in Termux on the same physical device. This checkout does not contain an Android SDK/JDK; the tested Termux environment uses separately installed tools and a locally rebuilt ARM-native AAPT2 (see [PROGRESS.md](PROGRESS.md)).
-
-## 2. Run the bridge in Termux
-
-Requirements: Node **22.19+** with `node:sqlite` support (Node 24 recommended), Git with worktree support, a committed Git repository, and your already-installed, authenticated Pi CLI. Non-Git directories are rejected rather than silently sharing a checkout.
-
-First make sure your Pi can run from your chosen project:
-
-```sh
-cd /path/to/your/trusted/project
-pi
-# Log in/configure your model and trust your own project resources.
-# Confirm coding tools and pi-droid work here, then exit.
-```
-
-Configure the bridge:
-
-```sh
-cd /path/to/fantastic-pi-mobile/bridge
-npm ci --ignore-scripts
-cp .env.example .env
-# Edit .env:
-# PI_WORKSPACE=/absolute/path/to/your/trusted/project
-# PI_BIN=pi (or an absolute executable path)
-# FANTASTIC_PI_MOBILE_TOKEN=<random secret generated below>
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-Paste the generated token into `.env`, then run:
-
-```sh
-node --env-file=.env src/server.js
-```
-
-Keep Termux running. Android battery optimizations may stop background processes: use Termux's wake lock and your device's battery settings if needed. The app does **not** start Termux, install Pi, configure ADB, or grant device permissions on your behalf.
-
-The bridge binds **127.0.0.1:8787 only**. It does not expose an unauthenticated LAN command runner.
-
-## 3. Pair and talk
-
-1. Open **Fantastic Pi Mobile → ☰ → Settings** (also available under the chat's **⋮** menu).
-2. Leave the URL as `http://127.0.0.1:8787`.
-3. Paste the **same** pairing token from the bridge's `.env`.
-4. Save; use **Test** in Settings to check the saved connection.
-5. Tap **Talk**, dictate, edit the draft, and tap **Send**.
-6. Answer any extension approval dialogs; use **Stop** to cancel work.
-
-Examples:
-
-- “Inspect this project's code and propose the next small improvement.”
-- “Implement the improvement and run the tests. Don't commit until I review it.”
-- “Use pi-droid to check which app is on screen.”
+### Optional device and emulator setup
 
 Device actions require pi-droid and its ADB/device setup to already work in the **bridge's Pi environment**. The Android APK itself does not bypass Android's sandbox.
 
@@ -155,7 +143,7 @@ For an emulator with a bridge on your workstation, forward the port with `adb re
 
 ### Existing tmux `work` setup
 
-An explicit `scripts/bridge-work status|start|pause|resume|stop` workflow now supports a dedicated, detached `work:fantastic-pi-mobile-bridge` window, private idle backups and admission-paused graceful stops. It never changes other panes or owns/releases the shared wake lock. **Production migration and a user-assisted real-app screen-off/recovery test are complete:** a single 120-second bash job finished with the expected result and the same request ID after the reported screen-off interval. Independent Asleep instrumentation, longer/Doze/stress survival remain unverified. Do not start a second bridge or stop an active one; follow [the first-migration and recovery procedure](docs/bridge-work.md). Tmux/wake locks do not guarantee Android process survival, and there is no automatic restart/replay.
+An explicit `scripts/bridge-work status|start|pause|resume|stop` workflow now supports a dedicated, detached `work:fantastic-pi-mobile-bridge` window, private idle backups and admission-paused graceful stops. It never changes other panes or owns/releases the shared wake lock. In one user-assisted recovery check, a single 120-second bash job finished with the expected result and the same request ID after the reported screen-off interval. Independent Asleep instrumentation, longer/Doze/stress survival remain unverified. Do not start a second bridge or stop an active one; follow [the first-migration and recovery procedure](docs/bridge-work.md). Tmux/wake locks do not guarantee Android process survival, and there is no automatic restart/replay.
 
 ### Optional pi-droid host-management plugin
 
@@ -213,9 +201,11 @@ Research and design rationale: [docs/session-navigation-research.md](docs/sessio
 
 ## Review and integrate code
 
+**Diff → test → commit selected files → optionally merge locally.** Commits make earlier test results stale. Run your checks again on the revision you intend to integrate.
+
 When a chat has actual working or committed code changes, tap **Review N changed files** (or **⋮ → Changes**). Empty chats and ordinary answers do not show Changes. Committed files keep it available until integration; a running repository action or uncertain saved request also keeps an entry so you can inspect/stop/resolve it.
 
-The calmer Mocha-inspired screen puts readable file names and plain-language statuses first. Tap a file for a **full-screen unified diff** with before/after line numbers, red/green line backgrounds and horizontal scrolling for long code. **Raw patch** and **Copy patch** preserve the exact original text. Generated branch names, directories, HEAD and local ahead/behind counts live under **Branch & folder details** rather than overwhelming the file list. Opening review never creates a checkout. [UI research and design](docs/mobile-review-design.md).
+Tap a file for a **full-screen unified diff** with before/after line numbers, red/green line backgrounds and horizontal scrolling for long code. **Raw patch** and **Copy patch** preserve the exact original text. Generated branch names, directories, HEAD and local ahead/behind counts live under **Branch & folder details** rather than overwhelming the file list. Opening review never creates a checkout. [UI research and design](docs/mobile-review-design.md).
 
 1. Review working files. Check only the files you intend to commit; nothing is preselected.
 2. **Run tests** asks for an exact shell command. It runs in the chat’s project directory with full Termux permissions, has a two-minute timeout, and can be stopped. The app records the actual exit code/output; assistant prose is not test evidence. A changed revision—including a commit—marks older evidence stale.
@@ -251,6 +241,8 @@ Optional `PI_ARGS` in `.env` is a JSON array of additional CLI flags, for exampl
 Speech recognition is handled by your installed speech provider and may use its cloud services. Conversations may be sent to your Pi model provider. SQLite history/session files are local but **not encrypted**. Tokens are Keystore-encrypted in the app; bridge secrets stay in the ignored `.env`. App backups are disabled. No credentials, conversations, APK signing keys, or private project files belong in this public repository.
 
 ## Development
+
+From the repository root, run the bridge suite:
 
 ```sh
 cd bridge
@@ -293,7 +285,7 @@ These scripts require Python and authorized ADB; `ANDROID_SERIAL` selects a devi
 - `app/src/main/java/dev/fantasticpimobile/ChangesActivity.kt` — native review/confirmation screen.
 - `bridge/src/server.js` — authenticated loopback API.
 - `bridge/test/` — deterministic integration suite.
-- `ci/build-and-test.yml` — ready-to-enable Android build/lint/APK artifact and bridge tests.
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — Android build, lint, JVM tests, debug APK and bridge tests.
 
 ### API
 
@@ -305,8 +297,10 @@ passed host and isolated Android database tests:
 [step-06 evidence](docs/android-project-state.md). The native picker passed its
 isolated UI tests ([step 07](docs/project-picker.md)); independent-worker reconnect,
 response-loss and headless Android client-close tests passed
-([step 08](docs/project-lifecycle.md)). Production rollout remains step 09; no normal
-app project-state migration or installation of this increment has been performed.
+([step 08](docs/project-lifecycle.md)). See [step 09](docs/project-deployment.md) for the local app migration and two-project checks.
+
+<details>
+<summary>Authenticated routes and request fields</summary>
 
 | Method | Route | Purpose |
 |---|---|---|
@@ -325,13 +319,46 @@ app project-state migration or installation of this increment has been performed
 | GET | `/v1/sessions/:sessionId/actions/:operationId` | Resolve an uncertain request using its exact saved ID |
 | POST | `/v1/sessions/:sessionId/actions/:operationId/cancel` | Stop a test action only; no rollback |
 
-Statuses: `queued`, `running`, `done`, `failed`, `cancelled`, `interrupted`. The app also stores `sending` before server acknowledgement and `rejected` for invalid/conflicting admission. Results are bounded; full coding-agent history lives in Pi's session files. The MVP retains request history indefinitely; retention/export controls and multi-workspace conversation management are follow-up work.
+</details>
+
+Statuses: `queued`, `running`, `done`, `failed`, `cancelled`, `interrupted`. The app also stores `sending` before server acknowledgement and `rejected` for invalid/conflicting admission. Results are bounded; full coding-agent history lives in Pi's session files. The MVP retains request history indefinitely; retention/export controls are follow-up work.
+
+## Multi-project deployment verified (2026-10-20)
+
+The [0.7.0 / protocol 5 deployment report](docs/project-deployment.md) covers a **local installation**, not a public release or a fresh run against every commit.
+
+| Check | Recorded result |
+| --- | --- |
+| Bridge suite | 69/69 passed |
+| JVM unit tests | 22 tests, no failures or errors |
+| Two disposable projects | Separate project bindings, one-file diffs, in-app test output and client reopen checked |
+
+The two-project smoke test did not commit, merge or push. It tested isolation and recovery, **not** response speed or overnight survival.
+
+<details>
+<summary>Earlier checks and remaining gaps</summary>
+
+The October 16 checkpoint reported 38 bridge-side tests and 24 Android fixture checks. These are earlier results, not additional tests to add to the table. Separate checks exercised per-chat drafts and cancellation, foreground status, scoped commits, stale test results, local integration on a disposable project, 320 dp layouts and large fonts. See [reliability baseline](docs/reliability-baseline.md) and [progress notes](PROGRESS.md).
+
+The recorded checks do not establish end-to-end voice reliability, complete on-device extension dialog coverage or Android background survival.
+
+</details>
+
+## Package migration verified (2026-10-19)
+
+The tested installation used the application ID **`dev.fantasticpimobile`**, not the former
+package. Existing chats were migrated with their IDs and organization preserved;
+pairing was re-encrypted under the new Android Keystore key. A real pi-droid
+foreground Send/response/relaunch check passed. See [migration evidence and
+rollback notes](docs/repository-rename.md) before migrating another installation.
+In that migration the old app was retained but disabled, not uninstalled; an uncertain old request was
+preserved as interrupted rather than replayed. This is not a background-survival guarantee.
 
 ## Next milestones
 
 - On-device end-to-end coverage with actual voice and pi-droid actions.
 - Streaming committed partial output, screenshot attachments, and optional text-to-speech.
-- Multi-repository selection, conflict-resolution/PR/push and safe worktree cleanup UI, full-text history search, and data deletion/export.
+- Cross-repository work in a single chat, conflict-resolution/PR/push and safe worktree cleanup UI, full-text history search, and data deletion/export.
 - A foreground-service integration and clearer per-action approval policies.
 - Release signing and installable GitHub Releases.
 
