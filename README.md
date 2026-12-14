@@ -1,5 +1,14 @@
 # Fantastic Pi Mobile ✦
 
+<details>
+<summary>Meet the Workshop mascot 🐾</summary>
+
+![Illustrated brindle Workshop dog, fantastic-pi-mobile mascot](docs/workshop-mascot.gif)
+
+[More project mascots at Rui’s Workshop](https://rui-dog-portfolio.joseruiacosta.chatgpt.site).
+
+</details>
+
 A voice-first personal assistant for Android, written in **Kotlin**, with local **SQLite** history and a **Pi Durable** bridge.
 
 Repository: [RuiCostafrg/fantastic-pi-mobile](https://github.com/RuiCostafrg/fantastic-pi-mobile). For local checkout compatibility and the remaining physical-folder migration, see [rename and next steps](docs/repository-rename.md).
