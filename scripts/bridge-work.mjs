@@ -5,6 +5,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process';
 import { DatabaseSync, backup } from 'node:sqlite';
+import { nodeProcessExecutable } from '../bridge/src/process-identity.js';
 
 export const bridge = resolve(dirname(fileURLToPath(import.meta.url)), '../bridge');
 const data = resolve(bridge, process.env.PI_DATA_DIR ?? 'data');
@@ -28,9 +29,14 @@ export async function identity(directory = data, cwd = bridge) {
     throw error;
   });
   const args = command.split('\0').filter(Boolean);
+  const executable = await realpath(await readlink(proc + '/exe'));
+  const node = await realpath(process.execPath);
+  const matchesNode = nodeProcessExecutable({ executable, node, argv: args,
+    ...(executable !== node ? {
+      maps: await readFile(proc + '/maps', 'utf8'), nodeStat: await stat(node, { bigint: true })
+    } : {}) });
   if (await realpath(await readlink(proc + '/cwd')) !== await realpath(cwd) ||
-      await realpath(await readlink(proc + '/exe')) !== await realpath(process.execPath) ||
-      resolve(cwd, args.at(-1) ?? '') !== join(cwd, 'src/server.js')) {
+      !matchesNode || resolve(cwd, args.at(-1) ?? '') !== join(cwd, 'src/server.js')) {
     throw Object.assign(new Error('Storage owner identity mismatch; no signal sent.'), { code: 'OWNER_IDENTITY_MISMATCH' });
   }
   const fields = (await readFile(proc + '/stat', 'utf8')).split(') ').at(-1).split(' ');
@@ -100,7 +106,8 @@ async function status() {
   catch { return refuse('unverified', 'storage-unreadable'); }
   try { result.health = await api('/health'); }
   catch (error) { return refuse('unavailable', error.status === 401 ? 'health-authentication-failed' : 'health-unavailable'); }
-  if (result.health?.ok !== true || ![4, 5].includes(result.health.protocolVersion)) return refuse('unverified', 'health-unverified');
+  if (result.health?.ok !== true || ![4, 5, 6].includes(result.health.protocolVersion)) return refuse('unverified', 'health-unverified');
+  if (result.health.protocolVersion === 6 && (result.health.conversationCore !== true || result.health.projectBindings !== true || result.health.eventSchemaVersion !== 1 || typeof result.health.ownerId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(result.health.ownerId))) return refuse('unverified', 'health-unverified');
   if (result.health.processId === undefined) return refuse('unverified', 'health-owner-unverified');
   if (result.health.processId !== result.owner.pid) return refuse('unverified', 'http-owner-mismatch');
   try { result.maintenance = await api('/v1/maintenance'); }
@@ -182,7 +189,11 @@ async function start() {
   // Preserve the name and failed/exited pane for deliberate inspection/recovery.
   tmux('set-window-option', '-t', pane, 'automatic-rename', 'off');
   tmux('set-window-option', '-t', pane, 'remain-on-exit', 'on');
-  for (let i = 0; i < 50; i++) {
+  // Module loading alone can take several seconds on a phone, so allow a minute.
+  // A pane that already exited cannot become ready: report that immediately.
+  for (const deadline = Date.now() + 60_000; Date.now() < deadline;) {
+    if (tmux('display-message', '-p', '-t', pane, '#{pane_dead}') === '1')
+      throw new Error('Bridge exited during startup. Inspect dedicated pane/private log; do not blindly retry.');
     try {
       const state = await status();
       if (!state.ready) throw new Error('Startup identity is not verified.');
