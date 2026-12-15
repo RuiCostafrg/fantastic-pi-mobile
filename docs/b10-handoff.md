@@ -1,5 +1,10 @@
 # B10 handoff — isolated cross-client continuity only
 
+**Future device runs:** use GPT-6.1 Terra through Pi (`openai/gpt-6.1-terra`)
+with Pi-droid; read [the real-phone testing policy](real-phone-testing.md) before
+UI/device operations. This policy does not change the operator or outcome of
+historical evidence below, or expand this scenario's authorization.
+
 This file is a next-session task, not evidence of B10 completion. Execute only when
 explicitly asked to follow it. B09 is complete; stop before B11.
 

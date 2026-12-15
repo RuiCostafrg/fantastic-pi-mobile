@@ -1,6 +1,19 @@
 # Small next steps
 
-**Current checkpoint — 2026-10-27: C01 design complete; stop before C02a.**
+**Update 2026-12-15:** the user waived the phone check for PR #1;
+[current gates](pr-validation.md). The October notes below are history.
+
+**Current validation gate — 2026-10-29:** before the next commit, use
+**GPT-6.1 Terra through Pi (`openai/gpt-6.1-terra`) with Pi-droid** for the agreed
+real-phone smoke. Read [the testing policy](real-phone-testing.md).
+[Latest attempt](real-phone-test-2026-10-29.md): **partial**; secure ADB connected,
+installed app 0.7.0 (8) launch/navigation observed, Gboard preserved. Shared status
+was unavailable/conflicting; Send/recall and source-build identity remain unverified. Keep edits uncommitted until that check
+passes or the user changes the gate. Draft PR #1 publishes recovered B/C01 work;
+[separate bridge/controller/build gates](pr-validation.md) remain open.
+C02a is still unimplemented; phone-test permission does not authorize deployment.
+
+**Previous checkpoint — 2026-10-27: C01 design complete; stop before C02a.**
 [Personal-chat design](personal-chat-design.md) traces current Git assumptions,
 selects explicit immutable chat identity, Git-free bootstrap, opt-in client views
 and a constrained conversation-only Pi launch. Tool enforcement has source/doc

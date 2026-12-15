@@ -53,6 +53,46 @@ explicit process/test timeouts; this alone does not prove an environment-only
 cause. Do not weaken timeouts/assertions or claim the branch is green without
 fresh evidence. Detailed local logs remain private and are not committed.
 
+## Real-phone follow-up — 2026-10-29
+
+The user requires a real-phone check before the next commit. Use **GPT-6.1 Terra
+through Pi (`openai/gpt-6.1-terra`) with Pi-droid** under
+[the device-testing policy](real-phone-testing.md). The
+[actual Terra attempts](real-phone-test-2026-10-29.md) progressed to **partial**:
+secure reconnection, authorized/unlocked device, installed package 0.7.0 (8), and
+launch/drawer/settings navigation observed with Gboard unchanged. Shared status
+remained unavailable/conflicting; healthy ownership/idle state and a safe test
+project were not established. No provider turns or source-build test occurred. Keep subsequent edits uncommitted pending this gate or an explicit
+user change. This does not clear any regression/controller failures above.
+
+## Read-only diagnosis after the phone smoke
+
+The original production checkout's controller reports `owner-process-missing`,
+and authenticated `/health` on its actual configured port 8787 fails with
+`ECONNREFUSED`. The stale lock and saved PID were preserved. No live protocol,
+owner or authentication compatibility result can be inferred from refusal.
+[Diagnostic evidence and recovery boundary](real-phone-test-2026-10-29.md).
+
+Restoring the service requires separate production recovery/start authorization;
+the requested no-restart/no-pairing-change diagnosis did not authorize that action.
+No source fix or successful Send/recall is claimed. Instruction and diagnostic
+changes remain local/uncommitted while the user's pre-commit phone gate is open.
+Existing draft PR #1 remains the publication target; no duplicate PR is needed.
+
+## Gate update — 2026-12-15
+
+This section supersedes the open gates recorded above and below.
+
+- The user explicitly waived the real-phone check for this PR. **No phone test
+  passed**: Send/recall and the current source build on a device stay unverified.
+- The bridge tests that failed or timed out in the October local run pass in CI
+  (159 tests at `384121c`), and the Android build, unit and lint jobs pass there.
+- The isolated controller check failed because `start` gave up after about five
+  seconds, less than module loading takes on this phone. `start` now waits up to a
+  minute and reports an exited pane at once.
+- The additive SQLite/Durable and Android schema-5 changes were reviewed. Going
+  back to an older version after migrating is not supported.
+
 ## Merge gates
 
 This work should be published as a **draft PR** until the failed/cancelled bridge

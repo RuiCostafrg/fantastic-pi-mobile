@@ -62,6 +62,16 @@ rollback notes](docs/repository-rename.md) before migrating another installation
 The old app is retained but disabled, not uninstalled; an uncertain old request was
 preserved as interrupted rather than replayed. This is not a background-survival guarantee.
 
+## Real-phone testing
+
+Use **GPT-6.1 Terra** through Pi (`openai/gpt-6.1-terra`) with **Pi-droid** as the
+real-phone test operator. Follow [the device-testing policy](docs/real-phone-testing.md)
+for model selection, readiness, preservation, authorization and commit gates.
+This does not change the app backend's model. The
+[latest attempt](docs/real-phone-test-2026-10-29.md) is **partial**: secure ADB
+connected and installed-app launch/navigation passed, but shared status was
+unavailable/conflicting. Send/recall and the current source build remain unverified.
+
 ## 1. Build / get the Android app
 
 Open this repository in Android Studio, use **JDK 17**, and build `app`.

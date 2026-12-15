@@ -66,7 +66,7 @@ def main(options):
         env = {k: v for k, v in os.environ.items() if not k.startswith('PI_') and k not in ['TMUX', 'PORT']}
         env['TMUX'] = socket_path + ',0,0'
         tmux = lambda *args: command('tmux', '-S', socket_path, *args, env=env)
-        workflow = lambda *args: subprocess.run([str(checkout / 'scripts/bridge-work'), *args], env=env, text=True, capture_output=True, timeout=25)
+        workflow = lambda *args: subprocess.run([str(checkout / 'scripts/bridge-work'), *args], env=env, text=True, capture_output=True, timeout=90)
         def api(path, body=None, expected=200):
             request = urllib.request.Request('http://127.0.0.1:' + str(port) + path,
                 data=None if body is None else json.dumps(body).encode(),

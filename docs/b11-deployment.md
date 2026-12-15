@@ -1,5 +1,10 @@
 # B11 — deployed and visible continuity smoke verified
 
+**Future device runs:** use GPT-6.1 Terra through Pi (`openai/gpt-6.1-terra`)
+with Pi-droid; read [the real-phone testing policy](real-phone-testing.md) before
+UI/device operations. This policy does not change the operator or outcome of
+historical evidence below, or expand this scenario's authorization.
+
 ## Completion — 2026-10-23
 
 **B11 complete. Stop after Milestone B.** The user explicitly requested continuation

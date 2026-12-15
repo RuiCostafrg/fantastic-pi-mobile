@@ -1,6 +1,28 @@
 # Fantastic Pi Mobile recovery and progress
 
-## Current checkpoint — C01 personal-chat design complete (2026-10-27)
+**Update 2026-12-15:** the user waived the phone check for PR #1;
+[current gates](docs/pr-validation.md). The October notes below are history.
+
+## Current validation — Terra real-phone smoke partial (2026-10-29)
+
+The recovered B implementation/C01 design is published in draft PR #1, commit
+`8eaf0a3`; C02a is not implemented. Fresh publication validation is **148 passed,
+6 failed, 5 cancelled** bridge tests and a failed isolated controller check;
+[details and remaining gates](docs/pr-validation.md).
+
+User requests **GPT-6.1 Terra via Pi (`openai/gpt-6.1-terra`) with Pi-droid** for
+real-phone tests before the next commit. The exact model was used for
+[the phone attempts](docs/real-phone-test-2026-10-29.md). Secure reconnection
+succeeded; installed `dev.fantasticpimobile` 0.7.0 (8) launch and drawer/settings
+navigation were observed. Gboard was preserved. Shared status remained
+unavailable/conflicting, so Send/recall and source-build provenance remain
+unverified. No new chat, provider turn, installation, bridge operation or settings
+change occurred.
+Follow [the testing policy](docs/real-phone-testing.md). Instruction/evidence edits
+remain uncommitted until the requested phone check passes or the user changes
+the gate. Historical B11/C01 results below are not fresh passes.
+
+## Previous checkpoint — C01 personal-chat design complete (2026-10-27)
 
 **C01 only complete; stop before C02a for design approval.**
 [Personal-chat design](docs/personal-chat-design.md) traces the source seams and

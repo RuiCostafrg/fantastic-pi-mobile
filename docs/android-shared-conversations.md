@@ -1,5 +1,10 @@
 # B08 — foreground Android shared-conversation reconciliation
 
+**Future device runs:** use GPT-6.1 Terra through Pi (`openai/gpt-6.1-terra`)
+with Pi-droid; read [the real-phone testing policy](real-phone-testing.md) before
+UI/device operations. This policy does not change the operator or outcome of
+historical evidence below, or expand this scenario's authorization.
+
 **Complete in source and isolated device fixtures — 2026-10-21. Stop before B09.**
 The user authorized B08 and a final live phone check. The announced phone check used
 only the isolated reliability app and disposable real Node/Durable/HTTP owners with

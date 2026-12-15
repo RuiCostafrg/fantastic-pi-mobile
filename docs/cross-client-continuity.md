@@ -1,5 +1,10 @@
 # B10 — isolated cross-client continuity and recovery
 
+**Future device runs:** use GPT-6.1 Terra through Pi (`openai/gpt-6.1-terra`)
+with Pi-droid; read [the real-phone testing policy](real-phone-testing.md) before
+UI/device operations. This policy does not change the operator or outcome of
+historical evidence below, or expand this scenario's authorization.
+
 **Complete in source/disposable fixtures — 2026-10-21. Stop before B11.**
 No normal-app installation, data access, migration or launch; no visible UI tests,
 production bridge operation/restart, deployment, real provider, phone-setting change,
