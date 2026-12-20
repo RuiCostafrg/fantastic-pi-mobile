@@ -22,3 +22,18 @@ test('diagnostics exclude payloads, authorization and arbitrary URLs', async () 
     assert.ok(events.some(e => e.route === 'submit' && e.httpStatus === 202 && typeof e.durationMs === 'number'));
   } finally { server.close(); server.closeAllConnections(); }
 });
+
+test('diagnostics keep only allowed metadata fields with primitive values', () => {
+  const allowed = ['requestId', 'sessionId', 'status', 'method', 'route', 'httpStatus', 'durationMs', 'pid', 'code', 'success', 'failed', 'errorType'];
+  const values = ['s', 1, false, null, [], {}, undefined, () => 0, 1n, Symbol('s')];
+  let entry;
+  const logger = createLogger(line => { entry = JSON.parse(line); });
+  for (const key of [...allowed, 'body', 'headers', 'prompt', 'answer', 'time', 'event']) {
+    for (const value of values) {
+      logger('synthetic', { [key]: value });
+      assert.equal(entry.event, 'synthetic');
+      const kept = allowed.includes(key) && ['string', 'number', 'boolean'].includes(typeof value);
+      if (!['time', 'event'].includes(key)) assert.equal(Object.hasOwn(entry, key), kept, `${key}: ${typeof value}`);
+    }
+  }
+});
