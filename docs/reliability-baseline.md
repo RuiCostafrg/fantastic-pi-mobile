@@ -1,5 +1,10 @@
 # Reliability: foreground status and interruption baseline
 
+**Future device runs:** use GPT-6.1 Terra through Pi (`openai/gpt-6.1-terra`)
+with Pi-droid; read [the real-phone testing policy](real-phone-testing.md) before
+UI/device operations. This policy does not change the operator or outcome of
+historical evidence below, or expand this scenario's authorization.
+
 ## Implemented in 0.6.1
 
 This increment makes **foreground status trustworthy**; it does not keep Termux alive.
