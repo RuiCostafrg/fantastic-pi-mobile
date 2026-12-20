@@ -15,3 +15,6 @@ data/
 *.jsonl
 *.keystore
 *.jks
+
+# Lean build output
+proofs/.lake/
