@@ -10,16 +10,32 @@ test('unavailable/unverified inspection is not readiness and never exposes parti
   try {
     await mkdir(join(root, 'scripts'));
     const fixture = join(root, 'state.json');
-    await writeFile(join(root, 'scripts/bridge-work'), `#!${process.execPath}
+    await writeFile(
+      join(root, 'scripts/bridge-work'),
+      `#!${process.execPath}
 import { readFileSync } from 'node:fs';
 console.log(readFileSync(${JSON.stringify(fixture)}, 'utf8'));
-`, { mode: 0o700 });
+`,
+      { mode: 0o700 },
+    );
     const plugin = createPlugin();
     await plugin.initialize({ checkout: root });
-    for (const [state, reason] of [['unavailable', 'storage-lock-missing'], ['unverified', 'http-owner-mismatch'], ['unverified', 'fixture-private-token']]) {
-      await writeFile(fixture, JSON.stringify({ state, ready: false, reason,
-        owner: { pid: 123, startTicks: '77' }, health: { processId: 123, secret: 'fixture-private-token' },
-        storage: { idle: true, activeTasks: 0, totalTasks: 2 } }));
+    for (const [state, reason] of [
+      ['unavailable', 'storage-lock-missing'],
+      ['unverified', 'http-owner-mismatch'],
+      ['unverified', 'fixture-private-token'],
+    ]) {
+      await writeFile(
+        fixture,
+        JSON.stringify({
+          state,
+          ready: false,
+          reason,
+          owner: { pid: 123, startTicks: '77' },
+          health: { processId: 123, secret: 'fixture-private-token' },
+          storage: { idle: true, activeTasks: 0, totalTasks: 2 },
+        }),
+      );
       const status = await plugin.getStatus();
       assert.equal(status.ready, false);
       assert.equal(status.metadata.ready, false);
@@ -29,7 +45,9 @@ console.log(readFileSync(${JSON.stringify(fixture)}, 'utf8'));
       assert.equal(JSON.stringify(status).includes('fixture-private-token'), false);
     }
     await plugin.destroy();
-  } finally { await rm(root, { recursive: true, force: true }); }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test('optional host adapter contract; no production config, tmux or ADB', async () => {
@@ -37,16 +55,20 @@ test('optional host adapter contract; no production config, tmux or ADB', async 
   try {
     await mkdir(join(root, 'scripts'));
     const marker = join(root, 'calls.jsonl');
-    await writeFile(join(root, 'scripts/bridge-work'), `#!${process.execPath}
+    await writeFile(
+      join(root, 'scripts/bridge-work'),
+      `#!${process.execPath}
 import { appendFileSync } from 'node:fs';
 appendFileSync(${JSON.stringify(marker)}, JSON.stringify({args:process.argv.slice(2), contaminated:!!process.env.FANTASTIC_PI_MOBILE_TOKEN, session:process.env.FANTASTIC_PI_MOBILE_TMUX_SESSION})+'\\n');
 if (process.argv[2]==='stop') { console.error('fixture-private-token'); process.exit(1); }
 console.log(JSON.stringify({owner:{pid:123,startTicks:'77'},health:{processId:123,secret:'fixture-private-token'},storage:{idle:true,activeTasks:0,totalTasks:2},maintenance:{idle:true,admissionsPaused:false}}));
-`, { mode: 0o700 });
+`,
+      { mode: 0o700 },
+    );
     const plugin = createPlugin();
     await plugin.initialize({ checkout: root, session: 'fixture', window: 'bridge' });
     assert.equal(await plugin.onHeartbeat(), null);
-    assert.equal(piDroidManifest.tools.filter(t => t.requiresApproval).length, 4);
+    assert.equal(piDroidManifest.tools.filter((t) => t.requiresApproval).length, 4);
     assert.equal((await plugin.execute('fantastic-pi-mobile.start', {})).data.code, 'explicit-consent-required');
     assert.equal((await plugin.execute('fantastic-pi-mobile.run', { confirmed: true })).success, false);
     assert.equal((await plugin.execute('fantastic-pi-mobile.stop', { confirmed: true, legacy: true })).success, false);
@@ -61,13 +83,21 @@ console.log(JSON.stringify({owner:{pid:123,startTicks:'77'},health:{processId:12
       const stop = await plugin.execute('fantastic-pi-mobile.stop', { confirmed: true });
       assert.equal(stop.success, false);
       assert.equal(JSON.stringify(stop).includes('fixture-private-token'), false);
-    } finally { if (old === undefined) delete process.env.FANTASTIC_PI_MOBILE_TOKEN; else process.env.FANTASTIC_PI_MOBILE_TOKEN = old; }
+    } finally {
+      if (old === undefined) delete process.env.FANTASTIC_PI_MOBILE_TOKEN;
+      else process.env.FANTASTIC_PI_MOBILE_TOKEN = old;
+    }
     const calls = (await readFile(marker, 'utf8')).trim().split('\n').map(JSON.parse);
-    assert.deepEqual(calls.map(c => c.args), [['status'], ['status'], ['start'], ['stop']]);
-    assert.ok(calls.every(c => !c.contaminated && c.session === 'fixture'));
+    assert.deepEqual(
+      calls.map((c) => c.args),
+      [['status'], ['status'], ['start'], ['stop']],
+    );
+    assert.ok(calls.every((c) => !c.contaminated && c.session === 'fixture'));
     await plugin.destroy();
     assert.equal((await plugin.execute('fantastic-pi-mobile.start', { confirmed: true })).success, false);
     assert.equal(await plugin.onHeartbeat(), null);
     assert.equal((await readFile(marker, 'utf8')).trim().split('\n').length, 4);
-  } finally { await rm(root, { recursive: true, force: true }); }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

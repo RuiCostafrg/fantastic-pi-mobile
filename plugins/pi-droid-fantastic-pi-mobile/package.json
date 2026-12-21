@@ -4,6 +4,17 @@
   "private": true,
   "type": "module",
   "exports": "./index.js",
-  "scripts": { "test": "node --test test/*.test.js" },
-  "engines": { "node": ">=22.19.0" }
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "lint:oxc": "oxlint .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check ."
+  },
+  "devDependencies": {
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
 }

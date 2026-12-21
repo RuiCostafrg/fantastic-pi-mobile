@@ -6,17 +6,20 @@ import { randomUUID } from 'node:crypto';
 
 const exec = promisify(execFile);
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
-const copy = value => JSON.parse(JSON.stringify(value)); // Durable transaction documents are proxies.
+const copy = (value) => JSON.parse(JSON.stringify(value)); // Durable transaction documents are proxies.
 const inside = (root, path) => {
   const part = relative(root, path);
   return part === '' || (part !== '..' && !part.startsWith('../') && !isAbsolute(part));
 };
 async function git(cwd, ...args) {
   try {
-    return (await exec('git', ['-C', cwd, ...args], {
-      timeout: 10000, maxBuffer: 1024 * 1024,
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' }
-    })).stdout.trim();
+    return (
+      await exec('git', ['-C', cwd, ...args], {
+        timeout: 10000,
+        maxBuffer: 1024 * 1024,
+        env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' },
+      })
+    ).stdout.trim();
   } catch {
     // Never expose Git stderr: it can contain private paths/remote credentials.
     throw fail('Project Git validation failed (' + args[0] + '). Check checkout and branch policy.');
@@ -25,20 +28,38 @@ async function git(cwd, ...args) {
 
 /** Validate trusted operator input only. No network, worktree creation or execution. */
 export async function validateProject(input, directory) {
-  if (!input || typeof input.source !== 'string' || !isAbsolute(input.source) || input.source.includes('\0') ||
-      typeof input.name !== 'string' || !input.name.trim() || input.name.length > 120) {
+  if (
+    !input ||
+    typeof input.source !== 'string' ||
+    !isAbsolute(input.source) ||
+    input.source.includes('\0') ||
+    typeof input.name !== 'string' ||
+    !input.name.trim() ||
+    input.name.length > 120
+  ) {
     throw fail('Project requires an absolute source path and a name (1–120 characters).');
   }
   const policy = input.branchPolicy;
-  if (!policy || !['local', 'remote'].includes(policy.kind) ||
-      (policy.kind === 'local' ? typeof policy.branch !== 'string' || !policy.branch || policy.branch.startsWith('-') :
-        typeof policy.remote !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(policy.remote))) {
+  if (
+    !policy ||
+    !['local', 'remote'].includes(policy.kind) ||
+    (policy.kind === 'local'
+      ? typeof policy.branch !== 'string' || !policy.branch || policy.branch.startsWith('-')
+      : typeof policy.remote !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(policy.remote))
+  ) {
     throw fail('Specify a local default branch or a named remote policy.');
   }
   let source;
-  try { source = await realpath(input.source); } catch { throw fail('Project source is missing or inaccessible.'); }
-  if (await git(source, 'rev-parse', '--is-bare-repository') !== 'false' ||
-      await git(source, 'rev-parse', '--is-inside-work-tree') !== 'true') throw fail('Project must be a non-bare Git checkout.');
+  try {
+    source = await realpath(input.source);
+  } catch {
+    throw fail('Project source is missing or inaccessible.');
+  }
+  if (
+    (await git(source, 'rev-parse', '--is-bare-repository')) !== 'false' ||
+    (await git(source, 'rev-parse', '--is-inside-work-tree')) !== 'true'
+  )
+    throw fail('Project must be a non-bare Git checkout.');
   const repositoryRoot = await realpath(await git(source, 'rev-parse', '--show-toplevel'));
   const commonDirectory = await realpath(await git(source, 'rev-parse', '--path-format=absolute', '--git-common-dir'));
   if (!inside(repositoryRoot, source)) throw fail('Project source escapes its repository.');
@@ -59,16 +80,28 @@ export async function validateProject(input, directory) {
     branchPolicy = { kind: 'remote', remote: policy.remote };
   }
   const identity = await stat(commonDirectory, { bigint: true });
-  return { name: input.name.trim(), source, repositoryRoot, commonDirectory,
+  return {
+    name: input.name.trim(),
+    source,
+    repositoryRoot,
+    commonDirectory,
     repositoryIdentity: { device: String(identity.dev), inode: String(identity.ino) },
-    subdirectory: relative(repositoryRoot, source), branchPolicy };
+    subdirectory: relative(repositoryRoot, source),
+    branchPolicy,
+  };
 }
 
 /** Called within the existing Durable owner's transaction. Identities/policies are immutable. */
 export function registerProject(document, candidate) {
-  const existing = Object.values(document.items).find(project => project.commonDirectory === candidate.commonDirectory);
+  const existing = Object.values(document.items).find(
+    (project) => project.commonDirectory === candidate.commonDirectory,
+  );
   if (existing) {
-    if (existing.source !== candidate.source || JSON.stringify(existing.repositoryIdentity) !== JSON.stringify(candidate.repositoryIdentity) || JSON.stringify(existing.branchPolicy) !== JSON.stringify(candidate.branchPolicy)) {
+    if (
+      existing.source !== candidate.source ||
+      JSON.stringify(existing.repositoryIdentity) !== JSON.stringify(candidate.repositoryIdentity) ||
+      JSON.stringify(existing.branchPolicy) !== JSON.stringify(candidate.branchPolicy)
+    ) {
       throw fail('Repository already registered with a different source or branch policy.', 409);
     }
     return copy(existing); // Alias/name changes never mutate an established record.
@@ -86,7 +119,8 @@ export async function lookupProject(document, projectId, directory) {
     throw fail('Registered project repository identity changed; refusing to use it.', 409);
   }
   for (const key of ['source', 'repositoryRoot', 'commonDirectory', 'subdirectory']) {
-    if (current[key] !== project[key]) throw fail('Registered project repository identity changed; refusing to use it.', 409);
+    if (current[key] !== project[key])
+      throw fail('Registered project repository identity changed; refusing to use it.', 409);
   }
   return copy(project);
 }
