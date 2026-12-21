@@ -9,15 +9,24 @@ export function projectWorkspaces({ directory, resolveProject, defaultProjectId,
     const project = await resolveProject(sessionId);
     if (!managers.has(project.projectId)) {
       const policy = project.branchPolicy;
-      const pending = openWorkspaces({ directory, cwd: project.source,
-        ...(policy.kind === 'local' ? { defaultBranch: policy.branch } : { remote: policy.remote }) });
+      const pending = openWorkspaces({
+        directory,
+        cwd: project.source,
+        ...(policy.kind === 'local' ? { defaultBranch: policy.branch } : { remote: policy.remote }),
+      });
       managers.set(project.projectId, pending);
-      pending.catch(() => { if (managers.get(project.projectId) === pending) managers.delete(project.projectId); });
+      pending.catch(() => {
+        if (managers.get(project.projectId) === pending) managers.delete(project.projectId);
+      });
     }
     return managers.get(project.projectId);
   }
   return {
-    async forSession(sessionId, signal) { return (await manager(sessionId)).forSession(sessionId, signal); },
-    async existing(sessionId, signal) { return (await manager(sessionId)).existing(sessionId, signal); }
+    async forSession(sessionId, signal) {
+      return (await manager(sessionId)).forSession(sessionId, signal);
+    },
+    async existing(sessionId, signal) {
+      return (await manager(sessionId)).existing(sessionId, signal);
+    },
   };
 }
