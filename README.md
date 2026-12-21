@@ -64,7 +64,7 @@ Confirm the provider and coding tools work, then exit Pi. Non-Git directories ar
 
 ```sh
 cd /path/to/fantastic-pi-mobile/bridge
-npm ci --ignore-scripts
+npm ci --omit=dev --ignore-scripts
 test -f .env || cp .env.example .env
 ```
 
@@ -249,6 +249,8 @@ cd bridge
 npm ci --ignore-scripts
 npm test
 ```
+
+To lint and check formatting with the pinned Oxlint and Oxfmt, run `npm run lint:oxc` and `npm run format:check` in `bridge` or in `plugins/pi-droid-fantastic-pi-mobile`.
 
 Integration tests use real Pi Durable SQLite storage and a deterministic fake RPC child, with no model costs or device actions. They cover persistence/reopen, duplicate admission, conflicting IDs, atomic per-chat admission, bounded parallelism, session isolation/legacy compatibility, approval responses, cancellation, provider failures, handled extension commands, HTTP auth/validation, timeouts, and interrupted-command non-replay. Repository-review tests use real temporary Git repositories and shell commands to cover selected commits, staging isolation, stale revisions, real test evidence, dirty-target/conflict/ignored-file guards, snapshot races, and action non-replay.
 
