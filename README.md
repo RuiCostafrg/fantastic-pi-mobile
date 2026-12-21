@@ -1,3 +1,5 @@
+<img alt="Workshop dog illustration for fantastic-pi-mobile" src="docs/workshop-mascot.webp" width="640">
+
 # Fantastic Pi Mobile ✦
 
 **Use Pi from an Android chat, then review the actual diff on your phone.** Type or dictate a request. Each chat works on its own Git branch so you can switch tasks without mixing edits.
