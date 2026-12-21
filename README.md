@@ -1,3 +1,5 @@
+<img alt="Workshop dog illustration for fantastic-pi-mobile" src="docs/workshop-mascot.webp" width="640">
+
 # Fantastic Pi Mobile ✦
 
 **Use Pi from an Android chat, then review the actual diff on your phone.** Type or dictate a request. Each chat works on its own Git branch so you can switch tasks without mixing edits.
@@ -27,11 +29,11 @@ Android 8+ · Kotlin · Termux on the same phone · Development build
 
 ## Before you start
 
-| Where | What you need |
-| --- | --- |
-| Android phone | The APK, Termux and a clone of this repo inside Termux. Speech input is optional. |
-| In Termux | Node 22.19+ with `node:sqlite` (24 recommended), npm, Git with worktrees, an authenticated Pi CLI and a trusted repository with at least one commit. |
-| Only if building the APK | JDK 17, Android SDK 35 and the source on your build machine. |
+| Where                    | What you need                                                                                                                                        |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android phone            | The APK, Termux and a clone of this repo inside Termux. Speech input is optional.                                                                    |
+| In Termux                | Node 22.19+ with `node:sqlite` (24 recommended), npm, Git with worktrees, an authenticated Pi CLI and a trusted repository with at least one commit. |
+| Only if building the APK | JDK 17, Android SDK 35 and the source on your build machine.                                                                                         |
 
 ## 1. Build / get the Android app
 
@@ -319,29 +321,29 @@ response-loss and headless Android client-close tests passed
 <details>
 <summary>Authenticated routes and request fields</summary>
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/health` | Authenticated liveness, source protocol 6 with `conversationCore: true`, `eventSchemaVersion: 1`, stable `ownerId`; `projectBindings: true`, `processId`, `worktreeIsolation: true`, `changesReview: true`, `maxConcurrent` |
-| GET / POST | `/v1/conversations` | Gated bounded catalogue / idempotent explicit-project empty chat creation, no execution |
-| GET | `/v1/conversations/:id` | Consistent bounded snapshot and high-water/feed cursor |
-| GET | `/v1/conversations/:id/events` | Bounded ordered committed events with scoped cursor/page tokens |
-| POST | `/v1/conversations/:id/approvals/:approvalId/response` | Exact occurrence + response-ID durable receipt, no uncertain delivery replay |
-| POST | `/v1/conversations/:id/history/imports` | Gated bounded historical evidence manifest; immutable import/conflict receipt; never execution |
-| GET | `/v1/conversations/:id/history/imports/:importId` | Exact saved manifest and acknowledgement recovery |
-| GET | `/v1/conversations/:id/history` | Bounded pinned historical/unresolved evidence pages, no actionable approvals |
-| GET / POST | `/v1/maintenance` | Global model/review admission state and idle counts; POST `{paused: boolean}` pauses/resumes new IDs without cancelling work or blocking exact-ID recovery |
-| GET / POST | `/v1/projects` | List trusted projects; deliberately register `{source, name, branchPolicy, confirmRegistration: true}` without executing work |
-| GET | `/v1/sessions/:sessionId/project` | Read immutable binding, or 404 if unbound; no checkout creation |
-| POST | `/v1/jobs` | Submit `{requestId, text, sessionId, projectId?}`; returns persisted job with accepted project. Omitting `sessionId` uses legacy `pocket`; omitted project uses the established binding or frozen default |
-| GET | `/v1/jobs/:id` | Poll status, answer, tool progress, pending dialog |
-| POST | `/v1/jobs/:id/ui` | Respond with matching dialog `id` and `confirmed`, `value`, or `cancelled` |
-| POST | `/v1/jobs/:id/cancel` | Stop a task; no rollback |
-| GET | `/v1/sessions/:sessionId/changes?summary=1` | Lightweight chat-scoped changed-file counts and active-action availability; no checkout creation or content hashing |
-| GET | `/v1/sessions/:sessionId/changes` | Revision-bound file/branch snapshot, last operation and test evidence; `refreshRequired` means read again before acting |
-| GET | `/v1/sessions/:sessionId/diff?revision=…&scope=working\|committed&path=…` | Bounded diff for a listed file |
-| POST | `/v1/sessions/:sessionId/actions` | Persist `{operationId, revision, action, projectId?}` against the chat binding; `commit` also takes `paths,message`, `test` takes `command`, `merge` needs no extra fields |
-| GET | `/v1/sessions/:sessionId/actions/:operationId` | Resolve an uncertain request using its exact saved ID |
-| POST | `/v1/sessions/:sessionId/actions/:operationId/cancel` | Stop a test action only; no rollback |
+| Method     | Route                                                                     | Purpose                                                                                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET        | `/health`                                                                 | Authenticated liveness, source protocol 6 with `conversationCore: true`, `eventSchemaVersion: 1`, stable `ownerId`; `projectBindings: true`, `processId`, `worktreeIsolation: true`, `changesReview: true`, `maxConcurrent` |
+| GET / POST | `/v1/conversations`                                                       | Gated bounded catalogue / idempotent explicit-project empty chat creation, no execution                                                                                                                                     |
+| GET        | `/v1/conversations/:id`                                                   | Consistent bounded snapshot and high-water/feed cursor                                                                                                                                                                      |
+| GET        | `/v1/conversations/:id/events`                                            | Bounded ordered committed events with scoped cursor/page tokens                                                                                                                                                             |
+| POST       | `/v1/conversations/:id/approvals/:approvalId/response`                    | Exact occurrence + response-ID durable receipt, no uncertain delivery replay                                                                                                                                                |
+| POST       | `/v1/conversations/:id/history/imports`                                   | Gated bounded historical evidence manifest; immutable import/conflict receipt; never execution                                                                                                                              |
+| GET        | `/v1/conversations/:id/history/imports/:importId`                         | Exact saved manifest and acknowledgement recovery                                                                                                                                                                           |
+| GET        | `/v1/conversations/:id/history`                                           | Bounded pinned historical/unresolved evidence pages, no actionable approvals                                                                                                                                                |
+| GET / POST | `/v1/maintenance`                                                         | Global model/review admission state and idle counts; POST `{paused: boolean}` pauses/resumes new IDs without cancelling work or blocking exact-ID recovery                                                                  |
+| GET / POST | `/v1/projects`                                                            | List trusted projects; deliberately register `{source, name, branchPolicy, confirmRegistration: true}` without executing work                                                                                               |
+| GET        | `/v1/sessions/:sessionId/project`                                         | Read immutable binding, or 404 if unbound; no checkout creation                                                                                                                                                             |
+| POST       | `/v1/jobs`                                                                | Submit `{requestId, text, sessionId, projectId?}`; returns persisted job with accepted project. Omitting `sessionId` uses legacy `pocket`; omitted project uses the established binding or frozen default                   |
+| GET        | `/v1/jobs/:id`                                                            | Poll status, answer, tool progress, pending dialog                                                                                                                                                                          |
+| POST       | `/v1/jobs/:id/ui`                                                         | Respond with matching dialog `id` and `confirmed`, `value`, or `cancelled`                                                                                                                                                  |
+| POST       | `/v1/jobs/:id/cancel`                                                     | Stop a task; no rollback                                                                                                                                                                                                    |
+| GET        | `/v1/sessions/:sessionId/changes?summary=1`                               | Lightweight chat-scoped changed-file counts and active-action availability; no checkout creation or content hashing                                                                                                         |
+| GET        | `/v1/sessions/:sessionId/changes`                                         | Revision-bound file/branch snapshot, last operation and test evidence; `refreshRequired` means read again before acting                                                                                                     |
+| GET        | `/v1/sessions/:sessionId/diff?revision=…&scope=working\|committed&path=…` | Bounded diff for a listed file                                                                                                                                                                                              |
+| POST       | `/v1/sessions/:sessionId/actions`                                         | Persist `{operationId, revision, action, projectId?}` against the chat binding; `commit` also takes `paths,message`, `test` takes `command`, `merge` needs no extra fields                                                  |
+| GET        | `/v1/sessions/:sessionId/actions/:operationId`                            | Resolve an uncertain request using its exact saved ID                                                                                                                                                                       |
+| POST       | `/v1/sessions/:sessionId/actions/:operationId/cancel`                     | Stop a test action only; no rollback                                                                                                                                                                                        |
 
 </details>
 
@@ -351,10 +353,10 @@ Statuses: `queued`, `running`, `done`, `failed`, `cancelled`, `interrupted`. The
 
 The [0.7.0 / protocol 5 deployment report](docs/project-deployment.md) covers a **local installation**, not a public release or a fresh run against every commit.
 
-| Check | Recorded result |
-| --- | --- |
-| Bridge suite | 69/69 passed |
-| JVM unit tests | 22 tests, no failures or errors |
+| Check                   | Recorded result                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| Bridge suite            | 69/69 passed                                                                            |
+| JVM unit tests          | 22 tests, no failures or errors                                                         |
 | Two disposable projects | Separate project bindings, one-file diffs, in-app test output and client reopen checked |
 
 The two-project smoke test did not commit, merge or push. It tested isolation and recovery, **not** response speed or overnight survival.
