@@ -7,7 +7,8 @@ LOCAL_CI_DEFAULT_STAGES=(bridge android)
 stage_bridge() {
   node_min 24
   require npm ""
-  ( cd bridge && npm ci --ignore-scripts && npm test )
+  ( cd bridge && npm ci --ignore-scripts && npm test && npm run lint:oxc && npm run format:check )
+  ( cd plugins/pi-droid-fantastic-pi-mobile && npm ci --ignore-scripts && npm run lint:oxc && npm run format:check )
 }
 
 stage_android() {
