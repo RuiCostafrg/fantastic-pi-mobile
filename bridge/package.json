@@ -9,9 +9,13 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test test/*.test.js",
-    "lint:oxc": "npx --yes oxlint@latest .",
-    "format": "npx --yes oxfmt@latest .",
-    "format:check": "npx --yes oxfmt@latest --check ."
+    "lint:oxc": "oxlint .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check ."
+  },
+  "devDependencies": {
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0"
   },
   "dependencies": {
     "@earendil-works/chord": "1.0.4",

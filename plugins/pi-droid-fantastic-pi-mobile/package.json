@@ -6,9 +6,13 @@
   "exports": "./index.js",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "lint:oxc": "npx --yes oxlint@latest .",
-    "format": "npx --yes oxfmt@latest .",
-    "format:check": "npx --yes oxfmt@latest --check ."
+    "lint:oxc": "oxlint .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check ."
+  },
+  "devDependencies": {
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0"
   },
   "engines": {
     "node": ">=22.19.0"

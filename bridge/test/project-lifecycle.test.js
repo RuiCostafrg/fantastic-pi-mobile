@@ -106,6 +106,8 @@ test('independent two-project HTTP worker survives lost responses/client disconn
       try { child.stdin.write('{"command":"close"}\n'); await wait(() => exited); } catch { /* preserve potentially live fixture state */ }
     }
     if (!child || exited) await rm(base, { recursive: true, force: true });
+    // Failing loudly here is the point: a live fixture is preserved, not deleted.
+    // oxlint-disable-next-line no-unsafe-finally
     else throw new Error('Fixture did not close; preserved disposable state at ' + base);
   }
 });

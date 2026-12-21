@@ -15,7 +15,7 @@ const store = await openStore({ directory, cwd, defaultBranch: 'trunk', runner: 
   if (!['hold', 'approve'].includes(input.text)) return 'B08_FIXTURE_RESULT';
   return new Promise((resolve, reject) => {
     input.signal.addEventListener('abort', () => reject(input.signal.reason), { once: true });
-    input.clients.set(input.id, reply => { replies.push(input.id); resolve('B08_APPROVED_RESULT'); });
+    input.clients.set(input.id, () => { replies.push(input.id); resolve('B08_APPROVED_RESULT'); });
     if (input.text === 'approve') input.onEvent({ type: 'extension_ui_request', method: 'confirm', id: 'raw-fixture-dialog', title: 'B08 fixture permission', message: 'Allow this harmless fixture answer?' }).catch(reject);
   });
 } });

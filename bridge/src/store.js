@@ -429,6 +429,8 @@ export async function openStore({ directory, cwd, bin = 'pi', extraArgs = [], ru
     async respond(id, response) { return answer({ runId: id, answer: response }, true); },
     async close() {
       closing = true;
+      // Snapshot the gates open at close; any gate added later is refused by `closing`.
+      // oxlint-disable-next-line unicorn/no-useless-spread
       try { await Promise.all([...gates.values()]); await harness.close(ctx); }
       finally { await lock.close(); await unlink(lockPath); }
     }

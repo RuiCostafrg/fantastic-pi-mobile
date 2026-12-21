@@ -14,7 +14,7 @@ function peer(argv) {
   const child = spawn(process.execPath, argv, { stdio: ['pipe', 'pipe', 'pipe'] });
   child.stderr.resume();
   const queue = [], readers = [];
-  createInterface({ input: child.stdout }).on('line', line => { const value = JSON.parse(line); readers.length ? readers.shift()(value) : queue.push(value); });
+  createInterface({ input: child.stdout }).on('line', line => { const value = JSON.parse(line); if (readers.length) readers.shift()(value); else queue.push(value); });
   return { child, next: () => queue.length ? Promise.resolve(queue.shift()) : new Promise((r, reject) => {
     const timer = setTimeout(() => reject(Error('B10 child response deadline')), 10000);
     readers.push(v => { clearTimeout(timer); r(v); });
