@@ -1,0 +1,10 @@
+name = "proofs"
+defaultTargets = ["Proofs", "power-evidence"]
+
+[[lean_lib]]
+name = "Proofs"
+roots = ["PowerEvidence", "AxiomAudit"]
+
+[[lean_exe]]
+name = "power-evidence"
+root = "PowerEvidence"
