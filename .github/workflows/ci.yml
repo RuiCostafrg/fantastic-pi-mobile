@@ -22,6 +22,10 @@ jobs:
           cache-dependency-path: bridge/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm test
+      - run: npm run lint:oxc
+      - run: npm run format:check
+      - working-directory: plugins/pi-droid-fantastic-pi-mobile
+        run: npm ci --ignore-scripts && npm run lint:oxc && npm run format:check
   android:
     runs-on: ubuntu-latest
     steps:

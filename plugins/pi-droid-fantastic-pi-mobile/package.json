@@ -6,7 +6,7 @@
   "exports": "./index.js",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "lint:oxc": "oxlint .",
+    "lint:oxc": "oxlint --deny-warnings .",
     "format": "oxfmt .",
     "format:check": "oxfmt --check ."
   },
