@@ -1,5 +1,10 @@
 # Multi-project deployment and visible smoke — step 09
 
+**Future device runs:** use GPT-6.1 Terra through Pi (`openai/gpt-6.1-terra`)
+with Pi-droid; read [the real-phone testing policy](real-phone-testing.md) before
+UI/device operations. This policy does not change the operator or outcome of
+historical evidence below, or expand this scenario's authorization.
+
 Completed 2026-10-20 after the user requested step 09. This is local deployment
 of the normal Android app and independently owned bridge, not a published release.
 Steps 01–09 of [the coding roadmap](next-steps.md) are now complete.

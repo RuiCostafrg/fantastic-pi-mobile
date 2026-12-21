@@ -252,6 +252,16 @@ npm test
 
 Integration tests use real Pi Durable SQLite storage and a deterministic fake RPC child, with no model costs or device actions. They cover persistence/reopen, duplicate admission, conflicting IDs, atomic per-chat admission, bounded parallelism, session isolation/legacy compatibility, approval responses, cancellation, provider failures, handled extension commands, HTTP auth/validation, timeouts, and interrupted-command non-replay. Repository-review tests use real temporary Git repositories and shell commands to cover selected commits, staging isolation, stale revisions, real test evidence, dirty-target/conflict/ignored-file guards, snapshot races, and action non-replay.
 
+### Real-phone testing
+
+Use **GPT-6.1 Terra** through Pi (`openai/gpt-6.1-terra`) with **Pi-droid** as the
+real-phone test operator. Follow [the device-testing policy](docs/real-phone-testing.md)
+for model selection, readiness, preservation, authorization and commit gates.
+This does not change the app backend's model. The
+[latest attempt](docs/real-phone-test-2026-10-29.md) is **partial**: secure ADB
+connected and installed-app launch/navigation passed, but shared status was
+unavailable/conflicting. Send/recall and the current source build remain unverified.
+
 ### Diagnostics and on-device checks
 
 Android diagnostics use the `FantasticPiMobile` Logcat tag:
@@ -290,6 +300,11 @@ These scripts require Python and authorized ADB; `ANDROID_SERIAL` selects a devi
 ### API
 
 Every route requires `Authorization: Bearer <token>`.
+B05 adds the **source/fixture-only, not deployed** protocol-6 shared interface:
+[conversation API, gates and evidence](docs/conversation-api.md). Old routes remain;
+B06 adds a **source/synthetic-fixture-only** non-executing history import/read lane:
+[history import, receipts and limits](docs/conversation-history-import.md).
+Android export/cache integration and terminal client rollout remain later steps.
 The protocol-5 project contract and capability requirements are in
 [docs/project-api.md](docs/project-api.md). Project discovery/selection is implemented
 in the backend source. Android project/request persistence and capability checks
@@ -304,7 +319,14 @@ response-loss and headless Android client-close tests passed
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/health` | Authenticated liveness, `protocolVersion: 5`, `projectBindings: true`, `processId`, `worktreeIsolation: true`, `changesReview: true`, `maxConcurrent` |
+| GET | `/health` | Authenticated liveness, source protocol 6 with `conversationCore: true`, `eventSchemaVersion: 1`, stable `ownerId`; `projectBindings: true`, `processId`, `worktreeIsolation: true`, `changesReview: true`, `maxConcurrent` |
+| GET / POST | `/v1/conversations` | Gated bounded catalogue / idempotent explicit-project empty chat creation, no execution |
+| GET | `/v1/conversations/:id` | Consistent bounded snapshot and high-water/feed cursor |
+| GET | `/v1/conversations/:id/events` | Bounded ordered committed events with scoped cursor/page tokens |
+| POST | `/v1/conversations/:id/approvals/:approvalId/response` | Exact occurrence + response-ID durable receipt, no uncertain delivery replay |
+| POST | `/v1/conversations/:id/history/imports` | Gated bounded historical evidence manifest; immutable import/conflict receipt; never execution |
+| GET | `/v1/conversations/:id/history/imports/:importId` | Exact saved manifest and acknowledgement recovery |
+| GET | `/v1/conversations/:id/history` | Bounded pinned historical/unresolved evidence pages, no actionable approvals |
 | GET / POST | `/v1/maintenance` | Global model/review admission state and idle counts; POST `{paused: boolean}` pauses/resumes new IDs without cancelling work or blocking exact-ID recovery |
 | GET / POST | `/v1/projects` | List trusted projects; deliberately register `{source, name, branchPolicy, confirmRegistration: true}` without executing work |
 | GET | `/v1/sessions/:sessionId/project` | Read immutable binding, or 404 if unbound; no checkout creation |
